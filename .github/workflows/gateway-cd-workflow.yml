@@ -1,0 +1,44 @@
+name: gateway-service ci/cd
+
+concurrency:
+  group: service-deploy-queue
+  cancel-in-progress: false
+
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'gateway-service/**'
+  workflow_dispatch:
+    inputs:
+      service-name:
+        description: 'Service name for deployment'
+        required: false
+        default: 'gateway-service'
+      force-deploy:
+        description: 'Force deployment even without changes'
+        required: false
+        type: boolean
+        default: false
+
+
+jobs:
+
+  releasing:
+    uses: ./.github/workflows/release-workflow.yml
+    secrets: inherit
+    with:
+      service-name: gateway-service
+      service-dir: gateway-service
+      file-name: Dockerfile
+
+  deploying:
+    needs: releasing
+    uses: ./.github/workflows/deploy-workflow.yml
+    secrets: inherit
+    with:
+      service-name: gateway-service
+      image-tag: ${{ needs.releasing.outputs.tag_name }}
+

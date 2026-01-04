@@ -1,0 +1,66 @@
+name: core-base library release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'e-commerce-core/**'
+      - 'e-commerce-base/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    name: Build & Publish core/base
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build e-commerce-core
+        working-directory: e-commerce-core
+        run: ./gradlew clean build
+
+      - name: Build e-commerce-base
+        working-directory: e-commerce-base
+        run: ./gradlew clean build
+
+      - name: Versioning and tagging
+        id: tag_version
+        uses: mathieudutour/github-tag-action@v6.2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub Release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ steps.tag_version.outputs.new_tag }}
+          name: ${{ steps.tag_version.outputs.new_tag }}
+          body: ${{ steps.tag_version.outputs.changelog }}
+
+      - name: Publish e-commerce-core
+        working-directory: e-commerce-core
+        run: ./gradlew publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish e-commerce-base
+        working-directory: e-commerce-base
+        run: ./gradlew publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          
+          

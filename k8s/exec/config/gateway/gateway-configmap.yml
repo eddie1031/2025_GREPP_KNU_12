@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+data:
+  application.yml: |
+    server:
+      port: 8000
+
+    spring:
+      application:
+        name: gateway-service
+
+      cloud:
+        gateway:
+          server:
+            webflux:
+              routes:
+                - id: auth-sign-in
+                  uri: http://accounts-service:8080
+                  predicates:
+                    - Path=/login
+                    - Method=POST
+
+                - id: auth-sign-out
+                  uri: http://accounts-service:8080
+                  predicates:
+                    - Path=/logout
+                    - Method=POST
+
+                - id: accounts-service-protected-get
+                  uri: http://accounts-service:8080
+                  predicates:
+                    - Path=/accounts/**
+                    - Method=GET
+                  filters:
+                    - TokenAuthenticationFilter
+
+                - id: accounts-sign-up
+                  uri: http://accounts-service:8080
+                  predicates:
+                    - Path=/accounts
+                    - Method=POST
+
+                - id: accounts-service-protected-modify
+                  uri: http://accounts-service:8080
+                  predicates:
+                    - Path=/accounts/**
+                    - Method=POST, PATCH, PUT, DELETE
+                  filters:
+                    - TokenAuthenticationFilter
+
+                - id: demo-service-carts
+                  uri: http://demo-service:8080
+                  predicates:
+                    - Path=/carts/**,/carts
+                  filters:
+                    - TokenAuthenticationFilter
+
+                - id: demo-service-protected
+                  uri: http://demo-service:8080
+                  predicates:
+                    - Path=/**
+                    - Method=POST, PATCH, PUT, DELETE
+                  filters:
+                    - TokenAuthenticationFilter
+
+                - id: demo-service-public
+                  uri: http://demo-service:8080
+                  predicates:
+                    - Path=/**

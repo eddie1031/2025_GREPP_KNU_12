@@ -1,0 +1,52 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish' 
+}
+
+group = 'io.eddie1031'
+version = '0.0.1'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+publishing {
+    publications {
+
+        mavenJava(MavenPublication) {
+            from components.java  
+        }
+
+    }
+    repositories {
+        if (System.getenv("CI") == "true") {
+            maven {
+                url = uri("https://maven.pkg.github.com/eddie1031/2025_GREPP_KNU_12")
+                credentials {
+                    username = System.getenv("GITHUB_ACTOR")
+                    password = System.getenv("GITHUB_TOKEN")
+                }
+            }
+        } else {
+            mavenLocal()
+        }
+    }
+}
+
+dependencies {
+
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
